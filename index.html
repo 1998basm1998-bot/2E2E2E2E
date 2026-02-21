@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بريق الأزياء | تطبيق تفاعلي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* المتغيرات والألوان الأساسية المستوحاة من صورك */
+        :root {
+            --gold: #c5a059;
+            --dark-bg: #0a0a0a;
+            --dark-surface: #161616;
+            --text-light: #ffffff;
+            --text-muted: #888888;
+            --light-bg: #fdfdfd;
+            --text-dark: #1a1a1a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Tajawal', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #e0e5ec;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* حاوية محاكاة شاشة الهاتف */
+        .app-container {
+            width: 100%;
+            max-width: 414px;
+            height: 100vh;
+            max-height: 896px;
+            background-color: var(--dark-bg);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* لمسة جمالية عند العرض على شاشات الكمبيوتر */
+        @media (min-width: 450px) {
+            .app-container {
+                height: 90vh;
+                border-radius: 40px;
+                border: 8px solid #111;
+            }
+        }
+
+        /* إعدادات الشاشات والانتقالات */
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: calc(100% - 75px);
+            overflow-y: auto; overflow-x: hidden;
+            opacity: 0; pointer-events: none;
+            transition: all 0.3s ease;
+            transform: translateY(15px);
+            background-color: var(--dark-bg);
+            padding-bottom: 20px;
+        }
+
+        .screen.active {
+            opacity: 1; pointer-events: auto; transform: translateY(0);
+        }
+
+        .screen::-webkit-scrollbar { display: none; }
+
+        /* الثيم الفاتح لصفحات الذكاء الاصطناعي */
+        .screen.light-theme { background-color: var(--light-bg); color: var(--text-dark); }
+
+        /* --- 1. الصفحة الرئيسية --- */
+        .header {
+            padding: 30px 20px 15px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .header-logo {
+            color: var(--gold); font-size: 28px; font-weight: 800;
+            display: flex; flex-direction: column; align-items: center; gap: 5px;
+        }
+        .header-logo i { font-size: 24px; }
+        .header-logo span { font-family: serif; font-size: 34px; line-height: 1; }
+        .header-sub { color: var(--text-muted); font-size: 14px; margin-top: 5px; }
+
+        .banner {
+            margin: 10px 20px 25px; border-radius: 20px; height: 180px;
+            background: linear-gradient(to top, rgba(0,0,0,0.7), transparent), url('https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600&q=80') center/cover;
+            display: flex; align-items: flex-end; padding: 20px; cursor: pointer;
+        }
+        .banner h2 { color: white; font-size: 36px; font-weight: 800; }
+
+        .section-title { margin: 0 20px 15px; font-size: 18px; font-weight: 700; }
+
+        .products-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 0 20px; }
+        .product-card {
+            background-color: var(--dark-surface); border-radius: 18px;
+            overflow: hidden; cursor: pointer; transition: transform 0.2s;
+        }
+        .product-card:active { transform: scale(0.96); }
+        .product-card img { width: 100%; height: 180px; object-fit: cover; }
+        .product-info { padding: 15px; }
+        .product-title { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+        .product-price { font-size: 14px; color: var(--text-muted); }
+
+        /* --- 2. صفحة المنتج --- */
+        .back-btn {
+            position: absolute; top: 25px; right: 20px; font-size: 20px;
+            color: var(--text-light); cursor: pointer; z-index: 20;
+            background: rgba(0,0,0,0.4); padding: 12px; border-radius: 50%;
+            backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: center;
+        }
+        .back-btn.dark-icon { color: #000; background: rgba(255,255,255,0.6); }
+        .product-hero {
+            width: 100%; height: 420px; object-fit: cover;
+            border-bottom-left-radius: 35px; border-bottom-right-radius: 35px;
+        }
+        .product-details { padding: 25px 20px; }
+        .product-details h1 { font-size: 30px; font-weight: 800; margin-bottom: 25px; }
+        .option-label { font-size: 15px; margin-bottom: 15px; font-weight: 600; }
+        
+        .color-options { display: flex; gap: 15px; margin-bottom: 30px; }
+        .color-dot { width: 35px; height: 35px; border-radius: 50%; border: 2px solid #444; cursor: pointer; }
+        .color-dot.active { border-color: var(--gold); box-shadow: 0 0 0 3px var(--dark-bg), 0 0 0 4px var(--gold); }
+        
+        .size-options { display: flex; gap: 12px; margin-bottom: 35px; }
+        .size-btn {
+            flex: 1; padding: 14px 0; background: transparent; border: 1px solid #444;
+            border-radius: 12px; color: var(--text-light); font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.3s;
+        }
+        .size-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(197, 160, 89, 0.1); }
+        
+        .btn-gold {
+            width: 100%; padding: 18px; background: var(--gold); color: #000;
+            border: none; border-radius: 14px; font-size: 18px; font-weight: 800; cursor: pointer; transition: transform 0.2s;
+        }
+        .btn-gold:active { transform: scale(0.97); }
+
+        /* --- 3. شاشة الذكاء الاصطناعي (تحليل الأناقة) --- */
+        .ai-header { padding: 20px; text-align: center; font-size: 20px; font-weight: 800; }
+        .ai-content { padding: 10px 25px; display: flex; flex-direction: column; align-items: center; }
+        .ai-title { font-size: 26px; font-weight: 800; text-align: center; margin-bottom: 15px; color: #222; }
+        .ai-desc { text-align: center; font-size: 15px; color: #666; margin-bottom: 30px; line-height: 1.6; }
+        
+        .ai-features { list-style: none; margin-bottom: 30px; width: 100%; }
+        .ai-features li { margin-bottom: 15px; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 12px; color: #444; }
+        .ai-features i { color: var(--gold); font-size: 18px; }
+        
+        .camera-box {
+            width: 100%; height: 200px; background-color: #EFEFEF; border-radius: 20px;
+            display: flex; justify-content: center; align-items: center; margin-bottom: 10px;
+        }
+        .camera-box i { font-size: 80px; color: #CCC; }
+        .camera-hint { font-size: 14px; color: #888; margin-bottom: 25px; }
+        
+        .action-row { display: flex; width: 100%; gap: 12px; margin-bottom: 30px; }
+        .btn-outline {
+            flex: 1; padding: 15px; border: 1.5px solid #888; border-radius: 12px;
+            background: transparent; font-size: 15px; font-weight: 800; color: #444;
+            display: flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer;
+        }
+        .btn-outline.gold-border { border-color: var(--gold); color: var(--gold); }
+
+        /* --- 4. نتيجة الاقتراح --- */
+        #screen-ai-result { display: flex; flex-direction: column; align-items: center; padding-top: 50px; }
+        .person-photo { width: 180px; height: 180px; border-radius: 25px; object-fit: cover; margin-bottom: 25px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .suggestion-title { font-size: 26px; font-weight: 900; margin-bottom: 20px; color: #111; }
+        .suggested-item { width: 220px; height: 220px; object-fit: contain; margin-bottom: 15px; mix-blend-mode: multiply; }
+        .suggestion-brand { font-size: 24px; font-weight: 800; margin-bottom: 30px; color: #111; }
+        .btn-black {
+            background: #000; color: #fff; padding: 18px; width: 85%;
+            border-radius: 14px; font-size: 18px; font-weight: 800; border: none; cursor: pointer; transition: 0.2s;
+        }
+        .btn-black:active { transform: scale(0.96); }
+
+        /* --- شريط التنقل السفلي --- */
+        .bottom-nav {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 75px;
+            background-color: var(--dark-bg); display: flex; justify-content: space-around; align-items: center;
+            border-top: 1px solid #222; z-index: 50; transition: background-color 0.4s, border-top 0.4s;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+            color: var(--text-muted); font-size: 11px; font-weight: 600; cursor: pointer; transition: 0.3s;
+        }
+        .nav-item i { font-size: 22px; }
+        .nav-item.active { color: var(--gold); transform: translateY(-3px); }
+
+        /* تفتيح الشريط السفلي في شاشات الذكاء الاصطناعي */
+        .bottom-nav.light-mode { background-color: var(--light-bg); border-top: 1px solid #EAEAEA; }
+        .bottom-nav.light-mode .nav-item { color: #999; }
+        .bottom-nav.light-mode .nav-item.active { color: #000; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+
+        <div id="screen-home" class="screen active">
+            <div class="header">
+                <div class="header-logo">
+                    <i class="fa-solid fa-crown"></i>
+                    <span style="font-family: serif; font-size: 40px; margin-top: -10px;">B</span>
+                    <div style="font-size: 22px; margin-top: 5px;">بريق الأزياء</div>
+                </div>
+                <div class="header-sub">بريقك يبدأ من هنا</div>
+            </div>
+
+            <div class="banner" onclick="navTo('screen-product')">
+                <h2>نساء</h2>
+            </div>
+
+            <div class="section-title">منتجات مميزة</div>
+
+            <div class="products-grid">
+                <div class="product-card" onclick="navTo('screen-product')">
+                    <img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=400&q=80" alt="جاكيت">
+                    <div class="product-info">
+                        <div class="product-title">جاكيت</div>
+                        <div class="product-price">75,000</div>
+                    </div>
+                </div>
+                <div class="product-card" onclick="navTo('screen-product')">
+                    <img src="https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=400&q=80" alt="كنزة">
+                    <div class="product-info">
+                        <div class="product-title">كنزة</div>
+                        <div class="product-price">45,000</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-product" class="screen">
+            <div class="back-btn" onclick="navTo('screen-home')">
+                <i class="fa-solid fa-arrow-right"></i>
+            </div>
+            <img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=600&q=80" alt="جاكيت" class="product-hero">
+            
+            <div class="product-details">
+                <h1>جاكيت</h1>
+                
+                <div class="option-label">اللون</div>
+                <div class="color-options">
+                    <div class="color-dot active" style="background-color: #111;" onclick="selectColor(this)"></div>
+                    <div class="color-dot" style="background-color: #8B5A2B;" onclick="selectColor(this)"></div>
+                </div>
+
+                <div class="option-label">الحجم</div>
+                <div class="size-options">
+                    <button class="size-btn" onclick="selectSize(this)">S</button>
+                    <button class="size-btn active" onclick="selectSize(this)">M</button>
+                    <button class="size-btn" onclick="selectSize(this)">L</button>
+                    <button class="size-btn" onclick="selectSize(this)">XL</button>
+                </div>
+
+                <button class="btn-gold" onclick="alert('تمت الإضافة إلى السلة بنجاح!')">أضف إلى السلة</button>
+            </div>
+        </div>
+
+        <div id="screen-ai" class="screen light-theme">
+            <div class="back-btn dark-icon" style="top: 15px;" onclick="navTo('screen-home')">
+                <i class="fa-solid fa-arrow-right"></i>
+            </div>
+            <div class="ai-header">بريق الأزياء</div>
+            
+            <div class="ai-content">
+                <div class="ai-title">حلل أناقتك مع بريق الأزياء</div>
+                <div class="ai-desc">التقط صورة سريعة أو إدخال بياناتك<br>ودع بريق الأزياء يقترح لك:</div>
+                
+                <ul class="ai-features">
+                    <li><i class="fa-solid fa-check"></i> القياس الانسب</li>
+                    <li><i class="fa-solid fa-check"></i> الألوان التي تليق بك</li>
+                    <li><i class="fa-solid fa-check"></i> الملابس التي تبرز أناقتك</li>
+                </ul>
+
+                <div class="camera-box">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <div class="camera-hint">ضع وجهك في المنتصف - إضاءة جيدة</div>
+
+                <div class="action-row">
+                    <button class="btn-outline"><i class="fa-solid fa-pen"></i> إدخال يدوي</button>
+                    <button class="btn-outline gold-border"><i class="fa-solid fa-camera"></i> التقط صورة</button>
+                </div>
+
+                <button id="ai-btn" class="btn-gold" style="color: white;" onclick="runAI()">اقتراح الأناقة</button>
+            </div>
+        </div>
+
+        <div id="screen-ai-result" class="screen light-theme">
+            <div class="back-btn dark-icon" style="top: 15px;" onclick="navTo('screen-ai')">
+                <i class="fa-solid fa-arrow-right"></i>
+            </div>
+            
+            <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80" alt="وجه المستخدم" class="person-photo">
+            
+            <div class="suggestion-title">اقترحنا عليك</div>
+            
+            <img src="https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=400&q=80" alt="جاكيت مقترح" class="suggested-item">
+            
+            <div class="suggestion-brand">بريق الأناقة</div>
+            
+            <button class="btn-black" onclick="navTo('screen-product')">تسوق الآن</button>
+        </div>
+
+        <div class="bottom-nav" id="bottom-nav">
+            <div class="nav-item" data-target="profile" onclick="alert('قسم الحساب قيد البرمجة')">
+                <i class="fa-regular fa-user"></i>
+                <span>حسابي</span>
+            </div>
+            <div class="nav-item active" data-target="home" onclick="navTo('screen-home')">
+                <i class="fa-solid fa-house"></i>
+                <span>الرئيسية</span>
+            </div>
+            <div class="nav-item" data-target="ai" onclick="navTo('screen-ai')">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>أناقتي</span>
+            </div>
+            <div class="nav-item" data-target="cart" onclick="alert('السلة فارغة حالياً')">
+                <i class="fa-solid fa-bag-shopping"></i>
+                <span>السلة</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // دالة التنقل اللحظي بين الشاشات
+        function navTo(screenId) {
+            // إخفاء جميع الشاشات وإظهار الشاشة المطلوبة
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const targetScreen = document.getElementById(screenId);
+            targetScreen.classList.add('active');
+            targetScreen.scrollTop = 0; // إرجاع السكرول للأعلى
+
+            // تحديث ألوان وأيقونات الشريط السفلي (Light / Dark Mode)
+            const nav = document.getElementById('bottom-nav');
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => item.classList.remove('active'));
+
+            if (screenId.includes('ai')) {
+                nav.classList.add('light-mode');
+                document.querySelector('.nav-item[data-target="ai"]').classList.add('active');
+            } else {
+                nav.classList.remove('light-mode');
+                if (screenId === 'screen-home' || screenId === 'screen-product') {
+                    document.querySelector('.nav-item[data-target="home"]').classList.add('active');
+                }
+            }
+        }
+
+        // تفاعلية زر اختيار المقاسات
+        function selectSize(btn) {
+            document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        // تفاعلية اختيار الألوان
+        function selectColor(dot) {
+            document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+            dot.classList.add('active');
+        }
+
+        // محاكاة نظام الذكاء الاصطناعي
+        function runAI() {
+            const btn = document.getElementById('ai-btn');
+            const originalText = btn.innerHTML;
+            
+            // تأثير التحميل
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التحليل...';
+            btn.style.opacity = '0.8';
+            
+            // الانتقال لصفحة النتيجة بعد ثانية ونصف
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.opacity = '1';
+                navTo('screen-ai-result');
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
